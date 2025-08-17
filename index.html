@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomodoro Timer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #1270aa, #fad0c4);
+    }
+    .container {
+      text-align: center;
+      background: #fff;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      width: 350px;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .timer {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 20px 0;
+      color: #444;
+    }
+    .controls button {
+      background: #ff7675;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+    .controls button:hover {
+      background: #d63031;
+    }
+    .progress-container {
+      width: 100%;
+      height: 20px;
+      background: #eee;
+      border-radius: 10px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #6a11cb, #2575fc);
+      transition: width 1s linear;
+    }
+    .mode {
+      margin: 15px 0;
+      font-weight: bold;
+      color: #666;
+    }
+    .history {
+      margin-top: 20px;
+      text-align: left;
+      font-size: 0.9rem;
+      max-height: 100px;
+      overflow-y: auto;
+      border-top: 1px solid #ccc;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Pomodoro Timer</h1>
+    <div class="timer" id="timer">25:00</div>
+    <div class="progress-container">
+      <div class="progress-bar" id="progress"></div>
+    </div>
+    <div class="controls">
+      <button onclick="startTimer()">▶ Start</button>
+      <button onclick="pauseTimer()">⏸ Pause</button>
+      <button onclick="resetTimer()">⏹ Reset</button>
+    </div>
+    <div class="mode" id="mode">Work Session</div>
+    <div class="history" id="history">
+      <strong>Session History:</strong>
+      <ul id="sessionList"></ul>
+    </div>
+  </div>
+
+  <script>
+    let workTime = 25 * 60; // 25 minutes
+    let breakTime = 5 * 60; // 5 minutes
+    let longBreakTime = 15 * 60; // 15 minutes after 4 sessions
+    let timer;
+    let timeLeft = workTime;
+    let isRunning = false;
+    let isWork = true;
+    let sessionsCompleted = 0;
+
+    const timerDisplay = document.getElementById('timer');
+    const progressBar = document.getElementById('progress');
+    const modeText = document.getElementById('mode');
+    const sessionList = document.getElementById('sessionList');
+
+    function updateDisplay() {
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      timerDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      let total = isWork ? workTime : (sessionsCompleted % 4 === 0 ? longBreakTime : breakTime);
+      let progress = ((total - timeLeft) / total) * 100;
+      progressBar.style.width = progress + "%";
+    }
+
+    function startTimer() {
+      if (!isRunning) {
+        isRunning = true;
+        timer = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft--;
+            updateDisplay();
+          } else {
+            clearInterval(timer);
+            isRunning = false;
+            if (isWork) {
+              sessionsCompleted++;
+              addHistory("Work session completed");
+              if (sessionsCompleted % 4 === 0) {
+                timeLeft = longBreakTime;
+                modeText.textContent = "Long Break";
+              } else {
+                timeLeft = breakTime;
+                modeText.textContent = "Short Break";
+              }
+              isWork = false;
+            } else {
+              addHistory("Break completed");
+              timeLeft = workTime;
+              modeText.textContent = "Work Session";
+              isWork = true;
+            }
+            updateDisplay();
+            startTimer();
+          }
+        }, 1000);
+      }
+    }
+
+    function pauseTimer() {
+      clearInterval(timer);
+      isRunning = false;
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      isRunning = false;
+      timeLeft = workTime;
+      isWork = true;
+      modeText.textContent = "Work Session";
+      updateDisplay();
+      progressBar.style.width = "0%";
+    }
+
+    function addHistory(text) {
+      const li = document.createElement('li');
+      li.textContent = `${new Date().toLocaleTimeString()} - ${text}`;
+      sessionList.appendChild(li);
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>
